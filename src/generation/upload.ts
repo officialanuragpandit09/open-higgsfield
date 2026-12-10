@@ -1,22 +1,11 @@
-import { put } from "@vercel/blob/client";
-
 export async function uploadMedia(file: File): Promise<{ url: string }> {
-  const res = await fetch("/api/blob", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      type: "blob.generate-client-token",
-      payload: { pathname: file.name, clientPayload: null, multipart: false },
-    }),
-  });
-  if (!res.ok) throw new Error("Failed to retrieve the client token");
-  const { clientToken, pathname } = (await res.json()) as {
-    clientToken?: unknown;
-    pathname?: unknown;
-  };
-  if (typeof clientToken !== "string" || typeof pathname !== "string") {
-    throw new Error("Failed to retrieve the client token");
+  const form = new FormData();
+  form.set("file", file, file.name);
+  const response = await fetch("/api/blob", { method: "POST", body: form });
+  const payload = (await response.json().catch(() => null)) as { url?: unknown; error?: unknown } | null;
+  if (!response.ok || typeof payload?.url !== "string") {
+    const message = typeof payload?.error === "string" ? payload.error : "Media upload failed";
+    throw new Error(message);
   }
-  const blob = await put(pathname, file, { access: "public", token: clientToken });
-  return { url: blob.url };
+  return { url: payload.url };
 }
