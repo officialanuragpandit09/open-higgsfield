@@ -10,7 +10,7 @@ type StoredObject = {
   httpEtag?: string;
 };
 type MediaBucket = {
-  get(key: string, options?: { range?: { offset: number; length: number } }): Promise<StoredObject | null>;
+  get(key: string, options?: { range?: { offset: number; length?: number } }): Promise<StoredObject | null>;
 };
 type RouteContext = { params: Promise<{ key: string[] }> };
 
@@ -39,7 +39,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
       return new Response("Invalid range", { status: 416 });
     }
     object = await bucket.get(key, {
-      range: { offset: start, length: requestedEnd === undefined ? Number.MAX_SAFE_INTEGER : requestedEnd - start + 1 }
+      range: requestedEnd === undefined\n        ? { offset: start }\n        : { offset: start, length: requestedEnd - start + 1 }
     });
     if (!object) return new Response("Not found", { status: 404 });
     const end = Math.min(requestedEnd ?? object.size - 1, object.size - 1);
