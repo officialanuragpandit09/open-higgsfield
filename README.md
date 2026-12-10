@@ -22,7 +22,7 @@ platform key (`id:secret`) to start generating. The studio itself is free.
 
 ---
 
-Next.js 16 App Router on Vercel · React 19 · plain CSS · Zustand · pnpm
+Next.js 16 App Router · Cloudflare Workers (OpenNext) · React 19 · plain CSS · Zustand · pnpm
 
 ---
 
@@ -114,7 +114,7 @@ Open the studio, press **Add key**, and paste your platform key as `id:secret`.
 
 ```bash
 HF_API_BASE_URL=                      # generation API origin, server only
-OPEN_HIGGSFIELD_READ_WRITE_TOKEN=     # Vercel Blob read-write token
+(No storage token required; bind the `MEDIA_BUCKET` R2 bucket in Wrangler.)
 ```
 
 ### Commands
@@ -124,7 +124,7 @@ OPEN_HIGGSFIELD_READ_WRITE_TOKEN=     # Vercel Blob read-write token
 | `pnpm dev` | Dev server on port 3000 |
 | `pnpm build` | Production build |
 | `pnpm start` | Serve the production build |
-| `pnpm brand` | Rebuild the icons and OG card in `public/` |
+| `pnpm brand` | Rebuild the icons and OG card in `public/` |\n| `pnpm cf:build` | Build the Cloudflare Worker |\n| `pnpm cf:preview` | Build and preview locally with Wrangler |\n| `pnpm cf:deploy` | Build and deploy to Cloudflare Workers |
 
 ---
 
@@ -162,3 +162,4 @@ stays neutral so the generated work is the only color on the surface.
 
 Built for people who work in long sessions, iterating on prompts, inputs and
 settings.
+\n\n## Cloudflare deployment\n\nSee [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) for R2 setup, secrets, deployment, and the OmniRoute compatibility boundary.\n
