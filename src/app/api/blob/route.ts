@@ -1,4 +1,3 @@
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -8,76 +7,62 @@ import {
   blobPathname,
   resolveDeviceId,
 } from "@/generation/device";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-// Anyone who can hit this route can upload. Gate it when auth exists.
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+const ALLOWED_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "video/mp4",
+  "audio/wav",
+  "audio/x-wav",
+]);
+
+type MediaBucket = {
+  put(
+    key: string,
+    value: ArrayBuffer,
+    options: {
+      httpMetadata: { contentType: string };
+      customMetadata: Record<string, string>;
+    },
+  ): Promise<unknown>;
+};
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const incoming = (await request.json()) as HandleUploadBody;
-  const device =
-    incoming.type === "blob.generate-client-token" ? await readDeviceId() : null;
-  const body = device ? withDevicePath(incoming, device.deviceId) : incoming;
-  console.info("[blob] upload", summarizeBlobEvent(body));
-
-  try {
-    const token = process.env.OPEN_HIGGSFIELD_READ_WRITE_TOKEN;
-    if (!token) throw new Error("Missing OPEN_HIGGSFIELD_READ_WRITE_TOKEN");
-    const json = await handleUpload({
-      body,
-      request,
-      token,
-      onBeforeGenerateToken: async (pathname) => {
-        console.info("[blob] token", { pathname });
-        return {
-          allowedContentTypes: [
-            "image/jpeg",
-            "image/png",
-            "image/webp",
-            "image/gif",
-            "video/mp4",
-            "audio/wav",
-            "audio/x-wav",
-          ],
-          addRandomSuffix: true,
-        };
-      },
-    });
-    return withDeviceCookie(
-      json.type === "blob.generate-client-token" && body.type === "blob.generate-client-token"
-        ? NextResponse.json({ ...json, pathname: body.payload.pathname })
-        : NextResponse.json(json),
-      device,
-    );
-  } catch (error) {
-    console.error("[blob] upload failed", error instanceof Error ? error.message : error);
-    if (device?.minted) return withDeviceCookie(new NextResponse(null, { status: 500 }), device);
-    throw error;
+  const form = await request.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof File)) {
+    return NextResponse.json({ error: "A file field is required" }, { status: 400 });
   }
-}
+  if (!ALLOWED_TYPES.has(file.type)) {
+    return NextResponse.json({ error: "File type is not allowed" }, { status: 415 });
+  }
+  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+    return NextResponse.json({ error: "File must be between 1 byte and 100 MB" }, { status: 413 });
+  }
 
-async function readDeviceId() {
   const jar = await cookies();
-  return resolveDeviceId(jar.get(DEVICE_COOKIE)?.value);
-}
+  const device = resolveDeviceId(jar.get(DEVICE_COOKIE)?.value);
+  const key = blobPathname(device.deviceId, `${crypto.randomUUID()}-${file.name}`);
+  const { env } = await getCloudflareContext({ async: true });
+  const bucket = (env as unknown as { MEDIA_BUCKET: MediaBucket }).MEDIA_BUCKET;
 
-function withDeviceCookie(
-  response: NextResponse,
-  device: { deviceId: string; minted: boolean } | null,
-) {
-  if (device?.minted) response.cookies.set(DEVICE_COOKIE, device.deviceId, DEVICE_COOKIE_OPTIONS);
-  return response;
-}
+  await bucket.put(key, await file.arrayBuffer(), {
+    httpMetadata: { contentType: file.type },
+    customMetadata: { originalName: file.name.slice(0, 180) },
+  });
 
-function withDevicePath(body: HandleUploadBody, deviceId: string): HandleUploadBody {
-  if (body.type !== "blob.generate-client-token") return body;
-  return {
-    ...body,
-    payload: { ...body.payload, pathname: blobPathname(deviceId, body.payload.pathname) },
-  };
-}
-
-function summarizeBlobEvent(body: HandleUploadBody) {
-  if (body.type === "blob.generate-client-token") {
-    return { type: body.type, pathname: body.payload.pathname };
+  const response = NextResponse.json({
+    url: `${new URL(request.url).origin}/api/media/${key.split("/").map(encodeURIComponent).join("/")}`,
+  });
+  if (device.minted) {
+    response.cookies.set(DEVICE_COOKIE, device.deviceId, DEVICE_COOKIE_OPTIONS);
   }
-  return { type: body.type, url: body.payload.blob.url };
+  return response;
 }
