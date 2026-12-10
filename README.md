@@ -133,7 +133,7 @@ HF_API_BASE_URL=                      # generation API origin, server only
 ```
 src/
   app/          /  is the full-viewport studio and the only page
-                /api/blob issues upload tokens
+                /api/blob stores uploads in R2\n                /api/media/[...key] serves R2 media
                 base.css owns the document canvas
   generation/   generate requests, server actions, API mapping, catalog, stores
   openhiggsfield/
