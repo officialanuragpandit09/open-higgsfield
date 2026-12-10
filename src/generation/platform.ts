@@ -46,13 +46,22 @@ export function isModelId(model: string): boolean {
 }
 
 export function createPlatformClient(options: PlatformClientOptions) {
-  const baseUrl = options.baseUrl.replace(/\/$/, "");
+  const parsedBaseUrl = new URL(options.baseUrl);
+  if (
+    !["http:", "https:"].includes(parsedBaseUrl.protocol) ||
+    parsedBaseUrl.username ||
+    parsedBaseUrl.password ||
+    parsedBaseUrl.search ||
+    parsedBaseUrl.hash
+  ) {
+    throw new Error("HF_API_BASE_URL must be a valid HTTP(S) origin or base path");
+  }
+  const baseUrl = parsedBaseUrl.toString().replace(/\/$/, "");
   const fetchImpl = options.fetch ?? fetch;
   const auth = toAuthorizationHeader(options.apiKey);
 
   async function send(method: "GET" | "POST", path: string, body?: Record<string, unknown>) {
     const url = `${baseUrl}${path}`;
-    console.info("[platform] request", { method, url, body: body ?? null });
     const response = await fetchImpl(url, {
       method,
       headers: {
@@ -63,7 +72,6 @@ export function createPlatformClient(options: PlatformClientOptions) {
     });
 
     const payload = await readJson(response);
-    console.info("[platform] response", { method, url, status: response.status, body: payload });
     if (!response.ok) throw new PlatformError(response.status, payload);
     return payload;
   }
