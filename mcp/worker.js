@@ -61,7 +61,7 @@ export default {
         if (typeof args.prompt !== "string" || !args.prompt.trim()) throw new Error("prompt is required");
         if (env.ALLOW_GENERATION !== "true") throw new Error("Generation is disabled to prevent upstream charges. Enable only after confirming the selected provider model is covered by free quota.");
         const settings = args.settings && typeof args.settings === "object" && !Array.isArray(args.settings) ? args.settings : {};
-        const response = await fetch(`${env.HF_API_BASE_URL.replace(/\\/$/, "")}/${model.id}`, {
+        const response = await fetch(`${env.HF_API_BASE_URL.replace(/\/$/, "")}/${model.id}`, {
           method: "POST",
           headers: { authorization: `Key ${env.HF_API_KEY}`, "content-type": "application/json" },
           body: JSON.stringify({ prompt: args.prompt, ...settings })
