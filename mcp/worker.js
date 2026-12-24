@@ -59,6 +59,7 @@ export default {
         const model = MODELS.find((m) => m.id === args.model && m.type === expected);
         if (!model) throw new Error(`Unknown ${expected} model. Call list_models first.`);
         if (typeof args.prompt !== "string" || !args.prompt.trim()) throw new Error("prompt is required");
+        if (env.ALLOW_GENERATION !== "true") throw new Error("Generation is disabled to prevent upstream charges. Enable only after confirming the selected provider model is covered by free quota.");
         const settings = args.settings && typeof args.settings === "object" && !Array.isArray(args.settings) ? args.settings : {};
         const response = await fetch(`${env.HF_API_BASE_URL.replace(/\\/$/, "")}/${model.id}`, {
           method: "POST",
