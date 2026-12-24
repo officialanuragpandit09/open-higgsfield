@@ -26,6 +26,13 @@ test("lists model catalog", async () => {
   assert.ok(body.result.structuredContent.length > 0);
 });
 
+test("generation is disabled by default to prevent upstream charges", async () => {
+  const response = await worker.fetch(rpc("tools/call", { name: "generate_image", arguments: { model: "flux-2", prompt: "test" } }), env);
+  const body = await response.json();
+  assert.equal(body.result.isError, true);
+  assert.match(body.result.content[0].text, /disabled to prevent upstream charges/);
+});
+
 test("unknown methods return method-not-found", async () => {
   const response = await worker.fetch(rpc("unknown"), env);
   const body = await response.json();
