@@ -71,7 +71,7 @@ export default {
         result = textResult(payload);
       } else if (name === "check_generation_status") {
         if (typeof args.request_id !== "string" || !args.request_id.trim()) throw new Error("request_id is required");
-        const response = await fetch(`${env.HF_API_BASE_URL.replace(/\\/$/, "")}/requests/${encodeURIComponent(args.request_id)}/status`, {
+        const response = await fetch(`${env.HF_API_BASE_URL.replace(/\/$/, "")}/requests/${encodeURIComponent(args.request_id)}/status`, {
           headers: { authorization: `Key ${env.HF_API_KEY}` }
         });
         const payload = await response.json().catch(() => ({}));
