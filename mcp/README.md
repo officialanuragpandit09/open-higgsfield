@@ -18,6 +18,7 @@ Set these values in Cloudflare **Workers & Pages → openhiggsfield-mcp → Sett
 - Secret `MCP_ACCESS_TOKEN`: a long, random bearer token used by the MCP client.
 - Secret `HF_API_KEY`: the provider platform key in `id:secret` format.
 - Variable or secret `HF_API_BASE_URL`: the provider's documented API origin. The original app deliberately leaves `HF_API_BASE_URL` blank, so do not guess this value; confirm it from the platform API documentation/account first.
+- Optional variable `ALLOW_GENERATION`: leave unset or set to `false` to block all image/video submissions. Set to `true` only after confirming that the selected provider models are covered by free quota and will not incur charges.
 
 Never commit any of these values. Do not paste the provider key into source control or client-side code.
 
