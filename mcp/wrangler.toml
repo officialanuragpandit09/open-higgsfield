@@ -1,0 +1,7 @@
+name = "openhiggsfield-mcp"
+main = "worker.js"
+compatibility_date = "2026-12-24"
+workers_dev = true
+
+[vars]
+HF_API_BASE_URL = "https://platform.higgsfield.ai"
